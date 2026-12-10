@@ -1,4 +1,20 @@
 - commits:
+    - subject: Post image_profile rows to the v7 model
+      hash: 2f48508dd8415de6042384623c246e911e3fb536
+      body: |
+        image_profile is now exposed on /v7, so write it through the caller's
+        client like the other release resources instead of redirecting to
+        /resin. Bump the balena-sdk dev dependency to the draft that adds the
+        image_profile typings.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Otavio Jacobi
+      nested: []
+  version: 9.2.2
+  title: ""
+  date: 2026-12-10T16:18:19.720Z
+- commits:
     - subject: Keep dots in loosely matched Dockerfile output names
       hash: f505417ff078c1bd2eaea8c00f5b7cdc2cc200db
       body: |
