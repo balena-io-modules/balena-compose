@@ -317,28 +317,17 @@ async function createImage(
 	}
 
 	if (profiles) {
-		// image_profile is currently exposed only on the /resin model, so post there
-		// explicitly. balena-sdk clients ignore an apiPrefix override and take the
-		// model from apiVersion instead, so fall back to that when the rewrite is a
-		// no-op.
-		const resinApiPrefix = api.apiPrefix.replace(/\/[^/]+\/?$/, '/resin/');
-		let resinApi = api.clone({
-			apiPrefix: resinApiPrefix,
-		}) as unknown as PinejsClientCore;
-		if (resinApi.apiPrefix !== resinApiPrefix) {
-			resinApi = api.clone({}, { apiVersion: 'resin' });
-		}
 		await pMap(
 			profiles,
 			async (profileName) => {
-				await resinApi
+				await api
 					.post({
 						resource: 'image_profile',
 						body: {
 							release_image: releaseImage.id,
 							profile_name: profileName,
 						},
-					})
+					} as const)
 					.catch(models.wrapResponseError);
 			},
 			{

@@ -14,8 +14,8 @@ const mockServer = getLocal();
 
 // Stub the pinejs backend on a local mockttp server: every GET resolves to an
 // existing row, and every POST is recorded and returns a freshly-created row
-// id. This lets us assert the requests `release.create` issues (including which
-// model they hit) against a real pinejs client.
+// id. This lets us assert the requests `release.create` issues against a real
+// pinejs client.
 async function runCreate(
 	services: Composition['services'],
 	createImageProfiles = true,
@@ -52,13 +52,13 @@ describe('release.create', () => {
 		expect(release.create).to.be.a('function');
 	});
 
-	it('posts an image_profile row per declared profile to the /resin model', async () => {
+	it('posts an image_profile row per declared profile', async () => {
 		const posts = await runCreate({
 			main: { image: 'alpine' },
 			debug: { image: 'busybox', profiles: ['debug', 'trace'] },
 		});
 
-		const profilePosts = posts.filter((p) => p.path === '/resin/image_profile');
+		const profilePosts = posts.filter((p) => p.path === '/v7/image_profile');
 		expect(profilePosts.map((p) => p.body.profile_name)).to.have.members([
 			'debug',
 			'trace',
@@ -67,8 +67,6 @@ describe('release.create', () => {
 		expect(
 			profilePosts.every((p) => typeof p.body.release_image === 'number'),
 		).to.equal(true);
-		// The other writes still target the caller's /v7 prefix.
-		expect(posts.some((p) => p.path === '/v7/release')).to.equal(true);
 	});
 
 	it('posts no image_profile rows for services without profiles', async () => {
