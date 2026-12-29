@@ -138,6 +138,9 @@ export function populateStreamingTaskBuildStream(
 
 	const [extract, pack] = TarUtils.throughTarStream(
 		async ($pack, header, entryStream, next) => {
+			// If the input fails part way through a file, then that file's
+			// streams fail too, but the task's build stream reports the error
+			entryStream.on('error', _.noop);
 			// Check if this file belongs in the build context
 			if (posixContains(task.context!, header.name)) {
 				// Add the file to every matching context
@@ -157,9 +160,11 @@ export function populateStreamingTaskBuildStream(
 					}
 					const buf = await TarUtils.streamToBuffer(entryStream);
 					task.contract = contracts.processContract(buf);
-					$pack.entry(newHeader, buf, next);
+					$pack.entry(newHeader, buf, next).on('error', _.noop);
 				} else {
-					entryStream.pipe($pack.entry(newHeader, next));
+					const entry = $pack.entry(newHeader, next);
+					entry.on('error', _.noop);
+					entryStream.pipe(entry);
 				}
 			} else {
 				entryStream.resume();
@@ -214,6 +219,8 @@ export async function fromImageDescriptors(
 		const extract = tar.extract();
 
 		extract.on('entry', async (header, entryStream, next) => {
+			// The error is also emitted on `extract`, which rejects below
+			entryStream.on('error', _.noop);
 			try {
 				// Find the build context that this file should belong to
 				const matchingTasks = tasks.filter((task) => {
