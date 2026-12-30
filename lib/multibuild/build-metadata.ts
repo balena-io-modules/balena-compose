@@ -22,7 +22,7 @@ import { reporter } from 'io-ts-reporters';
 import * as jsYaml from 'js-yaml';
 import * as _ from 'lodash';
 import * as Path from 'path';
-import type * as Stream from 'stream';
+import * as Stream from 'stream';
 import * as TarUtils from 'tar-utils';
 
 import type { BalenaYml, ParsedBalenaYml } from './build-secrets';
@@ -62,13 +62,18 @@ export class BuildMetadata {
 		// a tar insertion stream, which is then returned.
 		const [extract, pack] = TarUtils.throughTarStream(
 			async ($pack, header, stream, next) => {
+				// If the input fails part way through a file, then that file's
+				// streams fail too, but the returned pack reports the error
+				stream.on('error', _.noop);
 				const entryInformation = this.getMetadataRelativePath(header.name);
 
 				if (
 					entryInformation == null ||
 					entryInformation.relativePath === QEMU_BIN_NAME
 				) {
-					stream.pipe($pack.entry(header, next));
+					const entry = $pack.entry(header, next);
+					entry.on('error', _.noop);
+					stream.pipe(entry);
 				} else {
 					// Keep track of the different metadata directories
 					// we've found, and if there is more than one, throw
@@ -86,7 +91,8 @@ export class BuildMetadata {
 				}
 			},
 		);
-		tarStream.pipe(extract);
+		// Unlike pipe(), this passes an error from the input on to the returned pack
+		Stream.pipeline(tarStream, extract, _.noop);
 		return pack;
 	}
 
