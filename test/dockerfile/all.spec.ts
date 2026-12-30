@@ -9,6 +9,24 @@ describe('process', () => {
 	it('should throw ReferenceError when body has unknown variables', () => {
 		expect(() => process('%%UNKNOWN%%', {})).to.throw(ReferenceError);
 	});
+	it('should throw ReferenceError for names that only exist as globals', () => {
+		expect(() => process('%%JSON%%', {})).to.throw(ReferenceError);
+	});
+	it('should leave everything except variables unchanged', () => {
+		for (const line of [
+			'RUN echo "<%= TAG %>"',
+			'RUN echo "<%- TAG %>"',
+			'RUN echo "<% TAG %>"',
+			'RUN echo ${TAG} \\',
+		]) {
+			expect(process(line, { TAG: 'latest' })).to.equal(line);
+		}
+	});
+	it('should insert values literally', () => {
+		expect(process('RUN echo %%TAG%%', { TAG: "$&$'" })).to.equal(
+			"RUN echo $&$'",
+		);
+	});
 	it('should allow variables that do not exist in the body', () => {
 		expect(process('test', { NOT_USED: '1' })).to.equal('test');
 	});

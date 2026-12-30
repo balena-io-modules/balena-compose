@@ -1,8 +1,8 @@
-import * as lodash from 'lodash';
-
 export interface TemplateVariables {
 	[variable: string]: string;
 }
+
+const variablePattern = /%%([A-Z][A-Z_]+)%%/g;
 
 /**
  * Proccess a dockerfile template, replacing variables with their values.
@@ -31,9 +31,13 @@ export function process(
 		.map((line) => {
 			// The '#' symbol is interpreted as a comment only at the start of the line
 			return !line.startsWith('#')
-				? lodash.template(line, { interpolate: /%%([A-Z][A-Z_]+)%%/ })(
-						variables,
-					)
+				? line.replace(variablePattern, (_match, name: string) => {
+						if (!Object.prototype.hasOwnProperty.call(variables, name)) {
+							throw new ReferenceError(`${name} is not defined`);
+						}
+						// Callers may pass a variable that has no value
+						return variables[name] ?? '';
+					})
 				: line;
 		})
 		.join('\n');
