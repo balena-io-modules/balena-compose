@@ -1,4 +1,22 @@
 - commits:
+    - subject: Only replace `%%VARIABLE%%` in Dockerfile templates
+      hash: 5fc9ef15caa5a70b051eb733719c7a24075e33c1
+      body: |
+        `lodash.template` also interprets its own `<% %>` delimiters, so text
+        containing them was changed or rejected. Replace just the documented
+        variables instead, and leave everything else in the template as it is.
+
+        A name that isn't one of the variables now always throws a
+        ReferenceError, even if a global with that name exists.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Pagan Gazzard
+      nested: []
+  version: 9.2.3
+  title: ""
+  date: 2026-12-30T14:54:24.807Z
+- commits:
     - subject: Post image_profile rows to the v7 model
       hash: 2f48508dd8415de6042384623c246e911e3fb536
       body: |
