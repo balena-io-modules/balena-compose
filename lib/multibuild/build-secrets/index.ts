@@ -114,6 +114,11 @@ export function generateSecretPopulationMap(
 	return _.omitBy(secretMap, (v) => _.isEmpty(v.files));
 }
 
+// The image contains the secrets, so give each build its own tag. With a shared
+// one, a concurrent build takes over the tag and the image is never removed.
+const getUniqueImageName = (repo: string) =>
+	`${repo}:${crypto.randomBytes(10).toString('hex')}`;
+
 /**
  * @param architecture Result of docker.version().Arch. Currently supported
  * values are: 'arm', 'arm64', '386', 'amd64'.
@@ -146,7 +151,7 @@ export async function populateSecrets(
 	);
 	pack.finalize();
 
-	const imageName = 'balena-secrets:latest';
+	const imageName = getUniqueImageName('balena-secrets');
 	const dockerOpts = {
 		t: imageName,
 		volumes: [`${tmpDir}:${tmpDir}:rw`],
@@ -208,7 +213,7 @@ export async function removeSecrets(
 	);
 	pack.finalize();
 
-	const imageName = 'balena-secrets-remove:latest';
+	const imageName = getUniqueImageName('balena-secrets-remove');
 	const dockerOpts = {
 		t: imageName,
 		volumes: [`${tmpDir}:${tmpDir}:rw`],
